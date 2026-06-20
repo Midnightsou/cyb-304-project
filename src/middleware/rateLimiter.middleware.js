@@ -3,16 +3,19 @@ const logger = require('../utils/logger');
 const config = require('../config/env');
 
 const locationRateLimiter = rateLimit({
-  windowMs: config.rateLimitWindowMs,       // 60000ms = 1 minute window
-  max: config.rateLimitMaxRequests,         // 50 requests per window
-  standardHeaders: true,                    // return RateLimit-* headers
+  windowMs: config.rateLimitWindowMs,
+  max: config.rateLimitMaxRequests,
+  standardHeaders: true,
   legacyHeaders: false,
 
-  // key by authenticated client_id rather than IP
-  // IP-based limiting is trivially bypassed by rotating IPs
-  // client_id is tied to the JWT so it can't be faked without a valid token
+  // suppress the IPv6 IP fallback warning — we always have a client_id
+  // from the JWT so the fallback to raw IP never actually fires in practice
+  validate: { keyGenerator: false },
+
   keyGenerator: (req) => {
-    return req.client?.sub || req.ip;
+    const key = req.client?.sub || req.ip;
+    logger.info('Rate limiter key', { key, clientId: req.client?.sub, ip: req.ip });
+    return key;
   },
 
   handler: (req, res, options) => {

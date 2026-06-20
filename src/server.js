@@ -1,6 +1,5 @@
-// PHASE 1 — plain HTTP, no TLS
-// TLS 1.3 gets added in Phase 5
-const http = require('http');
+const https = require('https');
+const fs = require('fs');
 const app = require('./app');
 const connectDB = require('./config/db');
 const config = require('./config/env');
@@ -9,12 +8,19 @@ const logger = require('./utils/logger');
 async function start() {
   await connectDB();
 
-  const server = http.createServer(app);
+  const tlsOptions = {
+    key: fs.readFileSync(config.tlsKeyPath),
+    cert: fs.readFileSync(config.tlsCertPath),
+    minVersion: 'TLSv1.3',
+    maxVersion: 'TLSv1.3',
+  };
+
+  const server = https.createServer(tlsOptions, app);
 
   server.listen(config.port, () => {
-    logger.info(`[SERVER] Running on http://localhost:${config.port}`);
+    logger.info(`[SERVER] Running on https://localhost:${config.port}`);
     logger.info(`[SERVER] Environment: ${config.nodeEnv}`);
-    logger.warn('[SERVER] Phase 1 — plain HTTP, no TLS, no OAuth. Intentionally insecure baseline.');
+    logger.info('[SERVER] TLS 1.3 enforced — HTTP is no longer accepted');
   });
 }
 
