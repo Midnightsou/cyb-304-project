@@ -18,9 +18,9 @@ async function start() {
   const server = https.createServer(tlsOptions, app);
 
   server.listen(config.port, () => {
-    logger.info(`[SERVER] Running on https://localhost:${config.port}`);
-    logger.info(`[SERVER] Environment: ${config.nodeEnv}`);
-    logger.info('[SERVER] TLS 1.3 enforced — HTTP is no longer accepted');
+    logger.info('[SERVER] OAuth 2.0 + JWT auth active');
+    logger.info('[SERVER] TLS 1.3 enforced');
+    logger.info('[SERVER] Rate limiting, input validation, and request logging active');
   });
 }
 

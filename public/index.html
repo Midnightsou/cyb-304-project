@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure API Gateway — CYB 304</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        <span class="brand__icon">⬡</span>
+        <div>
+          <div class="brand__name">GeoGateway</div>
+          <div class="brand__sub">CYB 304 Security Demo</div>
+        </div>
+      </div>
+
+      <nav class="sidebar__nav">
+        <button class="nav-btn active" data-tab="overview">
+          <span class="nav-icon">◈</span> Overview
+        </button>
+        <button class="nav-btn" data-tab="auth">
+          <span class="nav-icon">◉</span> OAuth / Auth
+        </button>
+        <button class="nav-btn" data-tab="search">
+          <span class="nav-icon">◎</span> Location Search
+        </button>
+        <div class="nav-divider">ATTACK DEMOS</div>
+        <button class="nav-btn attack-btn" data-tab="attack1">
+          <span class="nav-icon">▲</span> Attack 1 — Key Leak
+        </button>
+        <button class="nav-btn attack-btn" data-tab="attack2">
+          <span class="nav-icon">▲</span> Attack 2 — Injection
+        </button>
+        <button class="nav-btn attack-btn" data-tab="attack3">
+          <span class="nav-icon">▲</span> Attack 3 — Harvesting
+        </button>
+      </nav>
+
+      <div class="sidebar__status">
+        <div class="status-row">
+          <span class="status-dot" id="serverDot"></span>
+          <span id="serverStatus">Checking server...</span>
+        </div>
+        <div class="status-row">
+          <span class="status-label">TLS</span>
+          <span class="status-badge" id="tlsBadge">1.3</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+      <!-- OVERVIEW TAB -->
+      <section class="tab active" id="tab-overview">
+        <div class="tab-header">
+          <h1>System Overview</h1>
+          <p class="tab-sub">Live stats from the simulated location dataset</p>
+        </div>
+
+        <div class="stat-grid" id="statsGrid">
+          <div class="stat-card">
+            <div class="stat-value" id="statTotal">—</div>
+            <div class="stat-label">Total Locations</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statCities">—</div>
+            <div class="stat-label">Cities</div>
+          </div>
+          <div class="stat-card accent-high">
+            <div class="stat-value" id="statHigh">—</div>
+            <div class="stat-label">High Risk Areas</div>
+          </div>
+          <div class="stat-card accent-med">
+            <div class="stat-value" id="statMed">—</div>
+            <div class="stat-label">Medium Risk Areas</div>
+          </div>
+          <div class="stat-card accent-low">
+            <div class="stat-value" id="statLow">—</div>
+            <div class="stat-label">Low Risk Areas</div>
+          </div>
+        </div>
+
+        <div class="section-title">City Breakdown</div>
+        <div class="table-wrap">
+          <table class="data-table" id="cityTable">
+            <thead>
+              <tr><th>City</th><th>Records</th><th>Share</th></tr>
+            </thead>
+            <tbody id="cityTableBody">
+              <tr><td colspan="3" class="loading">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="security-stack">
+          <div class="section-title">Active Security Controls</div>
+          <div class="control-grid">
+            <div class="control-card">
+              <div class="control-icon">🔐</div>
+              <div class="control-name">OAuth 2.0</div>
+              <div class="control-desc">Client Credentials Grant with JWT access tokens</div>
+            </div>
+            <div class="control-card">
+              <div class="control-icon">🚦</div>
+              <div class="control-name">Rate Limiting</div>
+              <div class="control-desc">50 requests / 60s per authenticated client_id</div>
+            </div>
+            <div class="control-card">
+              <div class="control-icon">✅</div>
+              <div class="control-name">Input Validation</div>
+              <div class="control-desc">Joi schema validation on all coordinate inputs</div>
+            </div>
+            <div class="control-card">
+              <div class="control-icon">🔒</div>
+              <div class="control-name">TLS 1.3</div>
+              <div class="control-desc">TLS 1.2 and below explicitly rejected</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AUTH TAB -->
+      <section class="tab" id="tab-auth">
+        <div class="tab-header">
+          <h1>OAuth 2.0 Authorization</h1>
+          <p class="tab-sub">Client Credentials Grant — exchange client_id + secret for a JWT</p>
+        </div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title">Request Token</div>
+            <div class="field-group">
+              <label>client_id</label>
+              <select id="authClientId">
+                <option value="logistics-client">logistics-client (full access)</option>
+                <option value="readonly-client">readonly-client (read only)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label>client_secret</label>
+              <input type="text" id="authSecret" value="logistics-secret-2024" />
+            </div>
+            <div class="field-group">
+              <label>grant_type</label>
+              <input type="text" value="client_credentials" disabled />
+            </div>
+            <div class="field-group">
+              <label>scope</label>
+              <input type="text" id="authScope" value="location:read location:stats" />
+            </div>
+            <button class="btn btn-primary" id="btnGetToken">Get Token</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">Response</div>
+            <pre class="code-block" id="authResponse">// Token will appear here</pre>
+            <div id="tokenStatus" class="token-status"></div>
+          </div>
+        </div>
+
+        <div class="info-box">
+          <strong>How it works:</strong> The server verifies client_id exists in the database and compares the submitted secret against its bcrypt hash. On success, a JWT is issued containing sub (client_id), scope, iss, iat, and exp claims. This token is then passed as a Bearer token on all location API requests.
+        </div>
+      </section>
+
+      <!-- SEARCH TAB -->
+      <section class="tab" id="tab-search">
+        <div class="tab-header">
+          <h1>Location Search</h1>
+          <p class="tab-sub">Query the simulated geospatial dataset</p>
+        </div>
+
+        <div class="search-tabs">
+          <button class="search-tab-btn active" data-search="radius">Point + Radius</button>
+          <button class="search-tab-btn" data-search="bbox">Bounding Box</button>
+        </div>
+
+        <!-- RADIUS SEARCH -->
+        <div class="search-panel active" id="searchRadius">
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-title">Query Parameters</div>
+              <div class="coord-row">
+                <div class="field-group">
+                  <label>lat</label>
+                  <input type="number" id="srLat" value="6.5244" step="0.0001" />
+                </div>
+                <div class="field-group">
+                  <label>lng</label>
+                  <input type="number" id="srLng" value="3.3792" step="0.0001" />
+                </div>
+                <div class="field-group">
+                  <label>radius (km)</label>
+                  <input type="number" id="srRadius" value="10" />
+                </div>
+              </div>
+              <div class="city-presets">
+                <span class="preset-label">Quick presets:</span>
+                <button class="preset-btn" data-lat="6.5244" data-lng="3.3792">Lagos</button>
+                <button class="preset-btn" data-lat="9.0765" data-lng="7.3986">Abuja</button>
+                <button class="preset-btn" data-lat="12.0022" data-lng="8.5920">Kano</button>
+                <button class="preset-btn" data-lat="7.3775" data-lng="3.9470">Ibadan</button>
+                <button class="preset-btn" data-lat="4.8156" data-lng="7.0498">Port Harcourt</button>
+              </div>
+              <button class="btn btn-primary" id="btnRadiusSearch">Search</button>
+            </div>
+            <div class="panel">
+              <div class="panel-title">Results <span id="radiusCount" class="count-badge"></span></div>
+              <div class="results-list" id="radiusResults">
+                <div class="empty-state">Run a search to see results</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BBOX SEARCH -->
+        <div class="search-panel" id="searchBbox">
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-title">Bounding Box Parameters</div>
+              <div class="coord-row">
+                <div class="field-group">
+                  <label>min_lat</label>
+                  <input type="number" id="bbMinLat" value="6.4" step="0.0001" />
+                </div>
+                <div class="field-group">
+                  <label>max_lat</label>
+                  <input type="number" id="bbMaxLat" value="6.7" step="0.0001" />
+                </div>
+              </div>
+              <div class="coord-row">
+                <div class="field-group">
+                  <label>min_lng</label>
+                  <input type="number" id="bbMinLng" value="3.2" step="0.0001" />
+                </div>
+                <div class="field-group">
+                  <label>max_lng</label>
+                  <input type="number" id="bbMaxLng" value="3.6" step="0.0001" />
+                </div>
+              </div>
+              <button class="btn btn-primary" id="btnBboxSearch">Search</button>
+            </div>
+            <div class="panel">
+              <div class="panel-title">Results <span id="bboxCount" class="count-badge"></span></div>
+              <div class="results-list" id="bboxResults">
+                <div class="empty-state">Run a search to see results</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ATTACK 1 TAB -->
+      <section class="tab" id="tab-attack1">
+        <div class="tab-header">
+          <h1><span class="attack-label">Attack 1</span> API Key Leakage</h1>
+          <p class="tab-sub">A hardcoded API key committed to a public repository — found and used by an attacker</p>
+        </div>
+
+        <div class="attack-scenario">
+          <div class="scenario-box">
+            <div class="scenario-title">Scenario</div>
+            <p>A developer hardcoded <code>api_key=geo-api-key-12345</code> directly in the route handler and committed it to GitHub. An attacker found the key in the public repo and is now using it to query the location service.</p>
+          </div>
+        </div>
+
+        <div class="attack-stages">
+          <div class="stage">
+            <div class="stage-header">
+              <span class="stage-num">Stage 1</span>
+              <span class="stage-title">Attacker uses the leaked key</span>
+            </div>
+            <div class="stage-body">
+              <div class="request-preview">GET /api/location/stats?api_key=geo-api-key-12345</div>
+              <button class="btn btn-attack" id="btnA1Stage1">Run Attack</button>
+              <div class="stage-result" id="a1Stage1Result"></div>
+            </div>
+          </div>
+
+          <div class="stage">
+            <div class="stage-header">
+              <span class="stage-num">Stage 2</span>
+              <span class="stage-title">Attacker guesses OAuth client_secret</span>
+            </div>
+            <div class="stage-body">
+              <p class="stage-desc">Attacker found client_id "logistics-client" in the server logs. Now trying common secrets.</p>
+              <button class="btn btn-attack" id="btnA1Stage2">Run Guessing Attack</button>
+              <div class="stage-result" id="a1Stage2Result"></div>
+            </div>
+          </div>
+
+          <div class="stage stage-success">
+            <div class="stage-header">
+              <span class="stage-num">Mitigation</span>
+              <span class="stage-title">Legitimate client with correct credentials</span>
+            </div>
+            <div class="stage-body">
+              <button class="btn btn-success" id="btnA1Stage3">Show Legitimate Flow</button>
+              <div class="stage-result" id="a1Stage3Result"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ATTACK 2 TAB -->
+      <section class="tab" id="tab-attack2">
+        <div class="tab-header">
+          <h1><span class="attack-label">Attack 2</span> Coordinate Injection</h1>
+          <p class="tab-sub">Malformed and injected coordinate values attempting to manipulate database queries</p>
+        </div>
+
+        <div class="attack-scenario">
+          <div class="scenario-box">
+            <div class="scenario-title">Scenario</div>
+            <p>An attacker sends malformed coordinate values — injected operators, out-of-range numbers, and missing parameters — hoping to manipulate the MongoDB query or cause unexpected behaviour.</p>
+          </div>
+        </div>
+
+        <div class="injection-grid" id="injectionGrid">
+          <!-- populated by JS -->
+        </div>
+
+        <button class="btn btn-attack btn-full" id="btnRunAllInjections">Run All Injection Tests</button>
+
+        <div class="injection-summary" id="injectionSummary"></div>
+      </section>
+
+      <!-- ATTACK 3 TAB -->
+      <section class="tab" id="tab-attack3">
+        <div class="tab-header">
+          <h1><span class="attack-label">Attack 3</span> Systematic Harvesting</h1>
+          <p class="tab-sub">Rapid repeated requests attempting to scrape the entire dataset</p>
+        </div>
+
+        <div class="attack-scenario">
+          <div class="scenario-box">
+            <div class="scenario-title">Scenario</div>
+            <p>An attacker has obtained a valid token and is now firing rapid requests to scrape as much data as possible before being detected. Without rate limiting, the entire 5,000-record dataset could be systematically downloaded.</p>
+          </div>
+        </div>
+
+        <div class="harvest-controls">
+          <div class="field-group inline">
+            <label>Total requests to send</label>
+            <input type="number" id="harvestCount" value="80" min="10" max="200" />
+          </div>
+          <button class="btn btn-attack" id="btnStartHarvest">Start Harvest Simulation</button>
+        </div>
+
+        <div class="harvest-progress" id="harvestProgress" style="display:none">
+          <div class="progress-bar-wrap">
+            <div class="progress-bar" id="harvestBar"></div>
+          </div>
+          <div class="progress-label" id="harvestLabel">Starting...</div>
+        </div>
+
+        <div class="harvest-log" id="harvestLog"></div>
+
+        <div class="harvest-summary" id="harvestSummary"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/attacks.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -8,9 +8,8 @@ const locationRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 
-  // suppress the IPv6 IP fallback warning — we always have a client_id
-  // from the JWT so the fallback to raw IP never actually fires in practice
-  validate: { keyGenerator: false },
+  // disable the specific IPv6 keyGenerator validation by its actual name
+  validate: { keyGeneratorIpFallback: false },
 
   keyGenerator: (req) => {
     const key = req.client?.sub || req.ip;
