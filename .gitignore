@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+
+# environment variables
+.env
+
+# certificates (generated in Phase 5, never committed)
+certs/*.pem
+
+# logs
+logs/*.log
+
+# OS / editor
+.DS_Store
+.vscode/
